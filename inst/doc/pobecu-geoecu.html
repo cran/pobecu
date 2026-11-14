@@ -718,11 +718,10 @@ convertida con <code>agrupar_unidades()</code>:</p>
 <span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>casos_p<span class="sc">$</span>dpa_parroq <span class="ot">&lt;-</span> <span class="fu">homologar_parroquia</span>(casos_p<span class="sc">$</span>dpa_parroq)  <span class="co"># Sosote -&gt; Rocafuerte</span></span>
 <span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>casos_p <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(casos <span class="sc">~</span> dpa_parroq <span class="sc">+</span> anio, casos_p, sum)</span>
 <span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="fu">pob_tasa</span>(casos_p, <span class="st">&quot;casos&quot;</span>, <span class="at">nivel =</span> <span class="st">&quot;parroquia&quot;</span>)</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; Warning: 1 fila(s) sin población (código, año u otra desagregación no</span></span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; encontrados).</span></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt;   dpa_parroq anio casos poblacion     tasa</span></span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; 1     131250 2025     6     46005 13.04206</span></span>
-<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt; 2     131252 2025     1        NA       NA</span></span></code></pre></div>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; Warning: 1 fila(s) sin población: 1 por código no encontrado.</span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt;   dpa_parroq anio casos poblacion     tasa</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; 1     131250 2025     6     46005 13.04206</span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; 2     131252 2025     1        NA       NA</span></span></code></pre></div>
 </div>
 <div id="varias-desagregaciones-un-mapa-por-grupo" class="section level2">
 <h2>Varias desagregaciones: un mapa por grupo</h2>

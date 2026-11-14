@@ -2,11 +2,12 @@ Package: pobecu
 Type: Package
 Title: Population of Ecuador by Province, Canton and Parish (Población
         del Ecuador por Provincia, Cantón y Parroquia)
-Version: 0.3.0
+Version: 0.3.1
 Authors@R: 
     person("Ronald Fabricio", "Salas Guerrero",
            email = "fabriciosalasguerrero@gmail.com",
-           role = c("aut", "cre", "cph"))
+           role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0001-5077-1522"))
 Description: Provides the official population estimates and projections of
     Ecuador published by the National Institute of Statistics and Censuses
     (INEC, "Instituto Nacional de Estadística y Censos"), Revision 2024:
@@ -33,8 +34,8 @@ URL: https://f-slg.github.io/pobecu/, https://github.com/f-slg/pobecu
 BugReports: https://github.com/f-slg/pobecu/issues
 Depends: R (>= 4.1.0)
 Imports: stats, tools, utils
-Suggests: geoecu (>= 0.4.1), ggplot2, knitr, rmarkdown, scales, sf,
-        testthat (>= 3.0.0)
+Suggests: curl, geoecu (>= 0.4.1), ggplot2, knitr, rmarkdown, scales,
+        sf, testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
@@ -43,8 +44,9 @@ LazyData: true
 LazyDataCompression: xz
 Config/roxygen2/version: 8.1.1
 NeedsCompilation: no
-Packaged: 2026-11-07 19:51:32 UTC; fabriciosalas
-Author: Ronald Fabricio Salas Guerrero [aut, cre, cph]
+Packaged: 2026-11-14 19:40:32 UTC; fabriciosalas
+Author: Ronald Fabricio Salas Guerrero [aut, cre, cph] (ORCID:
+    <https://orcid.org/0000-0001-5077-1522>)
 Maintainer: Ronald Fabricio Salas Guerrero <fabriciosalasguerrero@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-11-07 22:20:08 UTC
+Date/Publication: 2026-11-14 20:10:02 UTC
