@@ -707,21 +707,26 @@ convertida con <code>agrupar_unidades()</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>casos_e <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">dpa_canton =</span> <span class="fu">c</span>(<span class="st">&quot;0802&quot;</span>, <span class="st">&quot;0809&quot;</span>, <span class="st">&quot;0801&quot;</span>),</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                      <span class="at">anio =</span> <span class="dv">2025</span>, <span class="at">casos =</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">5</span>, <span class="dv">30</span>))</span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>casos_e<span class="sc">$</span>dpa_canton <span class="ot">&lt;-</span> <span class="fu">homologar_canton</span>(casos_e<span class="sc">$</span>dpa_canton)  <span class="co"># Borbón -&gt; Eloy Alfaro</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>casos_e <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(casos <span class="sc">~</span> dpa_canton <span class="sc">+</span> anio, casos_e, sum)</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>tasas_e <span class="ot">&lt;-</span> <span class="fu">pob_tasa</span>(casos_e, <span class="st">&quot;casos&quot;</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>capa <span class="ot">&lt;-</span> <span class="fu">agrupar_unidades</span>(geoecu<span class="sc">::</span><span class="fu">read_cantones</span>(<span class="at">provincia =</span> <span class="st">&quot;Esmeraldas&quot;</span>))</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>mapa_e <span class="ot">&lt;-</span> <span class="fu">merge</span>(capa, tasas_e[, <span class="fu">c</span>(<span class="st">&quot;dpa_canton&quot;</span>, <span class="st">&quot;tasa&quot;</span>)], <span class="at">all.x =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>casos_p <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">dpa_parroq =</span> <span class="fu">c</span>(<span class="st">&quot;131250&quot;</span>, <span class="st">&quot;131251&quot;</span>, <span class="st">&quot;131252&quot;</span>),</span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>                      <span class="at">anio =</span> <span class="dv">2025</span>, <span class="at">casos =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">1</span>))</span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>casos_p<span class="sc">$</span>dpa_parroq <span class="ot">&lt;-</span> <span class="fu">homologar_parroquia</span>(casos_p<span class="sc">$</span>dpa_parroq)  <span class="co"># Sosote -&gt; Rocafuerte</span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>casos_p <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(casos <span class="sc">~</span> dpa_parroq <span class="sc">+</span> anio, casos_p, sum)</span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="fu">pob_tasa</span>(casos_p, <span class="st">&quot;casos&quot;</span>, <span class="at">nivel =</span> <span class="st">&quot;parroquia&quot;</span>)</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; Warning: 1 fila(s) sin población: 1 por código no encontrado.</span></span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt;   dpa_parroq anio casos poblacion     tasa</span></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; 1     131250 2025     6     46005 13.04206</span></span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; 2     131252 2025     1        NA       NA</span></span></code></pre></div>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="sc">!</span><span class="fu">anyNA</span>(casos_e[<span class="fu">c</span>(<span class="st">&quot;dpa_canton&quot;</span>, <span class="st">&quot;anio&quot;</span>)]))</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>casos_e <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(casos <span class="sc">~</span> dpa_canton <span class="sc">+</span> anio, casos_e, sum, <span class="at">na.action =</span> na.pass)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>tasas_e <span class="ot">&lt;-</span> <span class="fu">pob_tasa</span>(casos_e, <span class="st">&quot;casos&quot;</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>capa <span class="ot">&lt;-</span> <span class="fu">agrupar_unidades</span>(geoecu<span class="sc">::</span><span class="fu">read_cantones</span>(<span class="at">provincia =</span> <span class="st">&quot;Esmeraldas&quot;</span>))</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>mapa_e <span class="ot">&lt;-</span> <span class="fu">merge</span>(capa, tasas_e[, <span class="fu">c</span>(<span class="st">&quot;dpa_canton&quot;</span>, <span class="st">&quot;tasa&quot;</span>)], <span class="at">all.x =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>casos_p <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">dpa_parroq =</span> <span class="fu">c</span>(<span class="st">&quot;131250&quot;</span>, <span class="st">&quot;131251&quot;</span>),</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>                      <span class="at">anio =</span> <span class="dv">2025</span>, <span class="at">casos =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">2</span>))</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>casos_p<span class="sc">$</span>dpa_parroq <span class="ot">&lt;-</span> <span class="fu">homologar_parroquia</span>(casos_p<span class="sc">$</span>dpa_parroq)  <span class="co"># Sosote -&gt; Rocafuerte</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="sc">!</span><span class="fu">anyNA</span>(casos_p[<span class="fu">c</span>(<span class="st">&quot;dpa_parroq&quot;</span>, <span class="st">&quot;anio&quot;</span>)]))</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>casos_p <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(casos <span class="sc">~</span> dpa_parroq <span class="sc">+</span> anio, casos_p, sum, <span class="at">na.action =</span> na.pass)</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="fu">pob_tasa</span>(casos_p, <span class="st">&quot;casos&quot;</span>, <span class="at">nivel =</span> <span class="st">&quot;parroquia&quot;</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt;   dpa_parroq anio casos poblacion     tasa</span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; 1     131250 2025     6     46005 13.04206</span></span></code></pre></div>
+<p>Los dos códigos parroquiales corresponden a una unidad censal. En
+2025, seis casos ficticios sobre 46.005 habitantes dan 13,04 por
+100.000. <code>na.action = na.pass</code> conserva un recuento
+desconocido en la suma. Comprueba aparte si faltan unidades que debían
+informar.</p>
 </div>
 <div id="varias-desagregaciones-un-mapa-por-grupo" class="section level2">
 <h2>Varias desagregaciones: un mapa por grupo</h2>

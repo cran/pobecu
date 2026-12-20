@@ -8,7 +8,8 @@ pob_escenarios()
 }
 \value{
 Un \code{data.frame} con una fila por escenario: \code{escenario},
-\code{tgf_piso} (nivel al que converge la TGF) y la TGF de 2025, 2030, 2035,
+\code{tgf_piso} (nivel al que converge la TGF; \code{NA} en los escenarios
+bayesianos, que no tienen piso) y la TGF de 2025, 2030, 2035,
 2040 y 2050. En \code{"oficial"} es la TGF implícita en la proyección del
 INEC; en los demás, la de nacimientos registrados (2025) y la supuesta
 después. Las TGF están en la escala de los nacimientos registrados.
@@ -35,6 +36,25 @@ nivel de 2025), \code{"fecundidad_central"} (converge a 1,20) y
 \code{"fecundidad_baja"} (converge a 1,00); en las dos últimas recorre la
 mitad de la distancia al piso cada 5 años. El calendario por edad es el
 de 2023-2025.
+
+Los escenarios bayesianos usan la TGF proyectada con bayesTFR, el modelo
+con el que la División de Población de las Naciones Unidas proyecta la
+fecundidad de todos los países, alimentado con la TGF registrada de
+Ecuador (8 cadenas de 62 000 iteraciones, 2000 trayectorias):
+\code{"fecundidad_bayesiana"} sigue la mediana de cada año, y
+\code{"fecundidad_bayesiana_p10"} y \code{"fecundidad_bayesiana_p90"}, los
+percentiles 10 y 90 de la TGF, que delimitan su intervalo del 80 \%.
+El percentil 10 está calibrado: en una evaluación fuera de muestra en 112 países con
+TGF baja (cortes 2019 y 2022), el límite inferior de bayesTFR quedó
+corto, así que su distancia a la mediana se multiplica por 1,24 (TGF de
+0,96 en 2035 en lugar de 1,03). El percentil 90 no se modifica. Cada uno se
+calcula como una trayectoria de TGF más. Por eso sus cifras de
+población se pueden sumar entre territorios y sirven como límites
+aproximados para la población. En una validación fuera de muestra con
+cortes en 2019 y 2022, bayesTFR subestimó la caída de 2022-2025. Su
+mediana es una referencia alta para Ecuador. Para planificar, se puede
+usar \code{"fecundidad_central"} como supuesto de trabajo y contrastarlo con
+las otras trayectorias. Su piso y semivida se eligieron conociendo 2025.
 \item Cada cohorte nacida desde 2023 se escala por el cociente entre los
 nacimientos del escenario y los implícitos en la proyección oficial, y
 conserva ese factor al envejecer. Las mujeres nacidas desde 2023 ya
@@ -46,14 +66,15 @@ nacidas hasta 2022 y todos los años hasta 2022 no cambian.
 Niveles: el nacional cubre 2023-2050; las provincias usan su propio
 diferencial de nacimientos (promedio 2024-2025) y se reescalan para sumar
 el total nacional por edad; los cantones heredan el factor de su provincia
-y las parroquias el de su cantón, por sexo y grupo de edad. En provincias,
-cantones y parroquias el factor es el mismo para hombres y mujeres y para
-las áreas urbana y rural; el nacional por sexo de 2023-2035 es la suma de
-las provincias. Así, todos los niveles suman entre sí, también por sexo
-(salvo diferencias de redondeo).
+para cada edad simple. El nacional por sexo y área de 2023-2035 se
+obtiene sumando las provincias. Los factores quinquenales se ponderan
+con las edades simples de cada sexo y área. Las parroquias reciben el
+factor de su cantón calculado sobre ambas áreas, por sexo y grupo
+quinquenal. Las sumas territoriales pueden diferir por el redondeo.
 
 Estos escenarios \strong{no son cifras oficiales}. Los pisos de TGF son
-supuestos de pobecu y 2025 son cifras provisionales del INEC. Los modelos
+supuestos de pobecu, los escenarios bayesianos dependen del modelo de la
+ONU y 2025 son cifras provisionales del INEC. Los modelos
 de \code{\link[=pob_ajustar]{pob_ajustar()}} y \code{\link[=pob_estimar]{pob_estimar()}} se entrenan siempre con las cifras
 oficiales. Los scripts que generan los factores y la verificación de la
 mortalidad están en \verb{validacion/estadisticas-vitales/} del repositorio.

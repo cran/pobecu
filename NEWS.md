@@ -1,3 +1,129 @@
+# pobecu 0.5.0
+
+Los gráficos exclusivos de la web y de las guías externas se conservan en
+GitHub y se excluyen del archivo fuente para R.
+
+* `pob_unir()` y `pob_tasa()` admiten `area = TRUE` para denominadores
+  urbanos y rurales de provincias y cantones de 2010 a 2035. Advierten
+  cuando la tabla contiene estratos sin usar o el año fijo difiere de
+  la columna `anio`. Con `estricto = TRUE` se rechazan también las claves
+  duplicadas y las filas sin correspondencia.
+
+* `procedencia = TRUE` permite rastrear el origen de cada denominador en
+  `pob_unir()`, `pob_tasa()` y `pob_mapa()`. Las uniones y tasas incluyen
+  `anio_denominador`. Las filas sin población asignada conservan `NA`
+  en los campos de procedencia.
+
+* El ejemplo de tasas parroquiales agrupa casos tras homologar códigos y
+  verifica las unidades censales reportadas antes de calcular la tasa
+  cantonal. Un sexto script y la viñeta de metodología ilustran el ajuste
+  directo por edad con casos ficticios y el estándar nacional de 2025.
+
+* Los escenarios de fecundidad ponderan cada factor quinquenal por sexo y
+  área. Las edades simples y los grupos quinquenales coinciden salvo por
+  el redondeo. Entre 2023 y 2035, el total nacional por sexo, área y edad
+  se obtiene sumando las provincias. Las parroquias usan el factor de su
+  cantón ponderado sobre ambas áreas.
+
+* `poblacion(procedencia = TRUE)` incluye el origen de cada cifra, la
+  revisión del INEC, las opciones de fecundidad y mortalidad y la versión
+  de pobecu. El script de exportación incluye esas columnas en CSV y Excel.
+
+* La documentación presenta `"fecundidad_central"` como un supuesto de
+  planificación. Las trayectorias `p10` y `p90` siguen los percentiles de
+  la TGF y dan límites aproximados para la población.
+
+* README en español y en inglés: nueva sección de ejercicios resueltos que
+  rehacen paso a paso las cifras de los escenarios (nacimientos implícitos, TGF,
+  variantes, factor de una cohorte, coherencia territorial, calibración,
+  validación, mortalidad y una cobertura), con un resumen de qué se hizo, cómo y
+  con qué resultado, y la sensibilidad. El README en inglés incluye ahora el
+  método completo de los escenarios (`data-raw/14_ejercicios_en.R` ejecuta sus
+  ejercicios).
+
+* Documentación: se corrige la descripción del desvío de mortalidad de 65 y más
+  años (las defunciones registradas son un 8 % menos que las supuestas; antes
+  decía que las supuestas eran un 8 % más) y el límite inferior sin calibrar de
+  bayesTFR en 2030 (1,13, no 1,14). Los cálculos y los datos no cambian.
+
+* Nuevo artículo del sitio web, «Escenarios ajustados por la fecundidad
+  registrada: método y validación»: el problema, los escenarios
+  deterministas, el contraste con bayesTFR (convergencia y reproducción), la
+  validación fuera de muestra, la calibración, la sensibilidad, las
+  provincias y parroquias, la mortalidad, qué escenario usar, limitaciones y
+  referencias. En español y en inglés («Scenarios adjusted to registered
+  fertility: method and validation»). Solo está en el sitio; no se instala con
+  el paquete.
+
+* README: nueva sección «Ejemplos de los scripts» con la figura o la salida
+  de cada script de `inst/scripts` y su código en un bloque desplegable
+  (`data-raw/12_ejemplos_scripts.R` la regenera).
+
+* Nuevo script de uso `inst/scripts/05_menores_un_anio.R`. Compara los menores
+  de 1 año de la proyección oficial con los de los escenarios, con el
+  intervalo del 80 %, los nacimientos registrados y la diferencia por
+  provincia o cantón.
+
+* Nuevo argumento `mortalidad` en `poblacion()`, `pob_unir()`, `pob_tasa()` y
+  `pob_mapa()`: `"oficial"` (por defecto) o `"registrada"`, que corrige la
+  mortalidad de 65 y más años con las defunciones registradas. En
+  2022-2024 las registradas son un 8 % menos que las que supone la
+  proyección; el desvío se reduce a la mitad cada 5 años. La población de 80
+  y más años aumenta un 2,4 % en 2030 y un 2,2 % en 2035; la total, menos de
+  un 0,1 %. Se combina con cualquier escenario de fecundidad. Nueva función
+  `pob_mortalidad()` con el supuesto.
+
+* Nuevos escenarios probabilísticos `"fecundidad_bayesiana"`,
+  `"fecundidad_bayesiana_p10"` y `"fecundidad_bayesiana_p90"` en
+  `poblacion()`, `pob_unir()`, `pob_tasa()` y `pob_mapa()`: la TGF sigue la
+  mediana y los percentiles 10 y 90 de bayesTFR (el modelo de fecundidad de
+  la ONU, alimentado con la TGF registrada; 62 000 iteraciones), que
+  delimitan el intervalo del 80 %. El percentil 10 está calibrado con una
+  evaluación fuera de muestra en 112 países con TGF baja (su distancia a la
+  mediana se multiplica por 1,24). Se construyen como los demás escenarios,
+  así que todos los niveles suman entre sí. `pob_escenarios()` los describe
+  (`tgf_piso` es `NA`). Los escenarios existentes no cambian. La validación
+  fuera de muestra indica que la mediana es una referencia alta; para
+  planificar se sigue recomendando `"fecundidad_central"`.
+
+* Diagnóstico de los nacimientos registrados por parroquia (2023-2025,
+  `12_parroquias_nacimientos.R`). Las cabeceras registran más nacimientos de
+  los estimados y las parroquias rurales menos, pero la brecha ya existía en
+  2023 y se atribuye a la residencia declarada. Los escenarios mantienen en
+  cada parroquia el factor de su cantón.
+
+* bayesTFR por provincia (`09_bayestfr_provincias.R` y
+  `10_bayestfr_provincias_poblacion.R`): el escenario central cae dentro del
+  intervalo del 80 % en las 24 provincias.
+
+* Scripts listos para usar en `inst/scripts/` (se abren con
+  `system.file("scripts", package = "pobecu")`): coberturas de vacunación con
+  dos denominadores, tasas parroquiales con intervalos exactos y tasa
+  cantonal, comparación de escenarios en un territorio y exportación de los
+  cuatro niveles a CSV y Excel. La sección 15 del README los describe.
+
+* bayesTFR con la configuración de la ONU: 8 cadenas de 62 000 iteraciones en
+  la fase II y 200 000 en la fase III; ninguno de los 112 parámetros
+  identificados supera 1,1 en el diagnóstico de Gelman-Rubin. Nuevo
+  `07_bayestfr_validacion.R` (validación fuera de muestra con cortes en 2019 y
+  2022: bayesTFR subestimó la caída de 2022-2025) y `08_bayestfr_figuras.R`.
+
+* README: la sección 14 añade el flujo de cálculo, la especificación del
+  modelo, la convergencia, la validación fuera de muestra y tres figuras
+  nuevas (abanico, validación y convergencia).
+
+* Nueva prueba en `validacion/estadisticas-vitales/` (`05_bayestfr_simulacion.R`
+  y `06_bayestfr_comparacion.R`): proyección probabilística de la TGF con
+  bayesTFR, el modelo de la ONU, alimentado con la TGF registrada de Ecuador.
+  No cambia el paquete; la hoja de ruta para incorporarlo está en el issue #21.
+
+* README: la sección 14 detalla los nacimientos registrados frente a la
+  proyección, qué edades y años cambian en cada escenario, cuál usar según el
+  análisis, el contraste con bayesTFR (tablas y figura) y la hoja de ruta hacia
+  la 0.5.0; el README en inglés lo resume. `03_fecundidad.R` y
+  `06_bayestfr_comparacion.R` copian a `man/figures/` las figuras que muestra
+  el README.
+
 # pobecu 0.4.0
 
 * Nuevos escenarios ajustados por la fecundidad registrada: `poblacion()`,

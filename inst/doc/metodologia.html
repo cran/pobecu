@@ -406,7 +406,7 @@ fecha usual para denominadores de tasas anuales.</li>
 formato largo, agrupa edades y agrega códigos y nombres.</li>
 </ul>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">pob_fuentes</span>()</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="co">#&gt; pobecu 0.4.0 · datos datos-v0.1.0</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="co">#&gt; pobecu 0.5.0 · datos datos-v0.1.0</span></span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="co">#&gt; Estimaciones hasta 2022 y proyecciones desde 2023, al 30 de junio de cada año.</span></span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt;      nivel   periodo      area        edad              tipo</span></span>
@@ -651,6 +651,82 @@ enlaces, volver a ejecutar los scripts y publicar una nueva versión del
 paquete con un nuevo <em>release</em> de datos.
 <code>pob_fuentes()</code> indica siempre qué revisión se está
 usando.</p>
+</div>
+<div id="comparar-tasas-con-ajuste-directo-por-edad" class="section level2">
+<h2>7. Comparar tasas con ajuste directo por edad</h2>
+<p>Para comparar Cuenca y Loja manteniendo una estructura de edad común,
+usamos <strong>casos ficticios</strong> en 21 grupos quinquenales,
+incluido el grupo abierto de 100 años o más. Elegimos como estándar la
+población nacional proyectada por el INEC al 30 de junio de 2025.</p>
+<p>La tasa cruda divide el total de casos por la población del cantón.
+La ajustada pondera cada tasa específica por la proporción del mismo
+grupo en el estándar nacional. Los pesos suman uno. Una tasa ajustada
+sirve para comparar poblaciones con la misma referencia. Para estimar el
+número de eventos observados utiliza los recuentos originales.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># pobecu · Ajuste directo por edad para comparar dos cantones</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co"># Los casos de Cuenca y Loja son ficticios. La población estándar elegida es</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co"># la proyección del INEC para Ecuador al 30 de junio de 2025, ambos sexos.</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co"># La tasa ajustada compara los cantones con una distribución de edad común.</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co"># Para describir la frecuencia en cada población se utiliza la tasa cruda.</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co"># Método: https://www.cdc.gov/nchs/hus/sources-definitions/age-adjustment.htm</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co"># Para abrir una copia editable en RStudio:</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co"># file.copy(system.file(&quot;scripts&quot;, &quot;06_tasa_ajustada_edad.R&quot;, package = &quot;pobecu&quot;), &quot;.&quot;)</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="fu">library</span>(pobecu)</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co"># 1. Cada peso es la fracción de la población nacional en el grupo de edad.</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>estandar <span class="ot">&lt;-</span> <span class="fu">poblacion</span>(<span class="st">&quot;nacional&quot;</span>, <span class="at">anio =</span> <span class="dv">2025</span>, <span class="at">edad =</span> <span class="st">&quot;quinquenal&quot;</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>estandar<span class="sc">$</span>peso <span class="ot">&lt;-</span> estandar<span class="sc">$</span>poblacion <span class="sc">/</span> <span class="fu">sum</span>(estandar<span class="sc">$</span>poblacion)</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co"># 2. Una fila por cantón, año y edad. Los 21 grupos van de 0-4 a 100+.</span></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co"># Al usar datos reales, indica los ceros registrados y conserva los faltantes.</span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>casos <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>  <span class="at">dpa_canton =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;0101&quot;</span>, <span class="st">&quot;1101&quot;</span>), <span class="at">each =</span> <span class="fu">nrow</span>(estandar)),</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a>  <span class="at">anio =</span> <span class="dv">2025</span>,</span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>  <span class="at">edad =</span> <span class="fu">rep</span>(estandar<span class="sc">$</span>edad, <span class="dv">2</span>),</span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a>  <span class="at">casos =</span> <span class="fu">c</span>(</span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a>    <span class="dv">12</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">10</span>, <span class="dv">15</span>, <span class="dv">19</span>, <span class="dv">21</span>, <span class="dv">25</span>, <span class="dv">31</span>, <span class="dv">36</span>, <span class="dv">40</span>, <span class="dv">43</span>, <span class="dv">47</span>, <span class="dv">51</span>, <span class="dv">49</span>, <span class="dv">43</span>, <span class="dv">36</span>, <span class="dv">21</span>, <span class="dv">12</span>, <span class="dv">5</span>, <span class="dv">2</span>,</span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>     <span class="dv">5</span>, <span class="dv">4</span>, <span class="dv">3</span>,  <span class="dv">5</span>,  <span class="dv">6</span>,  <span class="dv">8</span>, <span class="dv">10</span>, <span class="dv">12</span>, <span class="dv">16</span>, <span class="dv">18</span>, <span class="dv">20</span>, <span class="dv">21</span>, <span class="dv">22</span>, <span class="dv">24</span>, <span class="dv">23</span>, <span class="dv">20</span>, <span class="dv">16</span>, <span class="dv">10</span>,  <span class="dv">6</span>, <span class="dv">2</span>, <span class="dv">1</span></span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>  )</span>
+<span id="cb6-28"><a href="#cb6-28" tabindex="-1"></a>)</span>
+<span id="cb6-29"><a href="#cb6-29" tabindex="-1"></a></span>
+<span id="cb6-30"><a href="#cb6-30" tabindex="-1"></a><span class="co"># 3. Calcular tasas específicas y multiplicarlas por los pesos de la misma edad.</span></span>
+<span id="cb6-31"><a href="#cb6-31" tabindex="-1"></a><span class="co"># Evitar un ajuste parcial si falta un grupo o un denominador es cero.</span></span>
+<span id="cb6-32"><a href="#cb6-32" tabindex="-1"></a>por <span class="ot">&lt;-</span> <span class="dv">100000</span></span>
+<span id="cb6-33"><a href="#cb6-33" tabindex="-1"></a>casos<span class="sc">$</span>dpa_canton <span class="ot">&lt;-</span> pobecu<span class="sc">::</span><span class="fu">formatear_codigo</span>(casos<span class="sc">$</span>dpa_canton, <span class="st">&quot;canton&quot;</span>)</span>
+<span id="cb6-34"><a href="#cb6-34" tabindex="-1"></a>grupo <span class="ot">&lt;-</span> <span class="fu">interaction</span>(casos<span class="sc">$</span>dpa_canton, casos<span class="sc">$</span>anio, <span class="at">drop =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-35"><a href="#cb6-35" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">anyNA</span>(casos) <span class="sc">||</span> <span class="fu">anyDuplicated</span>(casos[<span class="fu">c</span>(<span class="st">&quot;dpa_canton&quot;</span>, <span class="st">&quot;anio&quot;</span>, <span class="st">&quot;edad&quot;</span>)]) <span class="sc">||</span></span>
+<span id="cb6-36"><a href="#cb6-36" tabindex="-1"></a>    <span class="fu">any</span>(<span class="sc">!</span>casos<span class="sc">$</span>edad <span class="sc">%in%</span> estandar<span class="sc">$</span>edad) <span class="sc">||</span> <span class="fu">any</span>(<span class="fu">table</span>(grupo) <span class="sc">!=</span> <span class="fu">nrow</span>(estandar))) {</span>
+<span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">&quot;Cada cantón y año requiere un recuento por cada grupo de edad del estándar.&quot;</span>)</span>
+<span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a>}</span>
+<span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a>tasas_edad <span class="ot">&lt;-</span> <span class="fu">pob_tasa</span>(casos, <span class="st">&quot;casos&quot;</span>, <span class="at">nivel =</span> <span class="st">&quot;canton&quot;</span>, <span class="at">edad =</span> <span class="st">&quot;quinquenal&quot;</span>, <span class="at">por =</span> por)</span>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">any</span>(<span class="sc">!</span><span class="fu">is.finite</span>(tasas_edad<span class="sc">$</span>tasa))) <span class="fu">stop</span>(<span class="st">&quot;Revisa las tasas específicas y sus denominadores.&quot;</span>)</span>
+<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a>tasas_edad<span class="sc">$</span>peso <span class="ot">&lt;-</span> estandar<span class="sc">$</span>peso[<span class="fu">match</span>(tasas_edad<span class="sc">$</span>edad, estandar<span class="sc">$</span>edad)]</span>
+<span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a>tasas_edad<span class="sc">$</span>aporte <span class="ot">&lt;-</span> tasas_edad<span class="sc">$</span>tasa <span class="sc">*</span> tasas_edad<span class="sc">$</span>peso</span>
+<span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a></span>
+<span id="cb6-44"><a href="#cb6-44" tabindex="-1"></a><span class="co"># 4. Sumar los aportes sin redondear. La tasa cruda usa los totales locales.</span></span>
+<span id="cb6-45"><a href="#cb6-45" tabindex="-1"></a>resumen <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">cbind</span>(casos, poblacion, peso, aporte) <span class="sc">~</span> dpa_canton <span class="sc">+</span> anio,</span>
+<span id="cb6-46"><a href="#cb6-46" tabindex="-1"></a>                     <span class="at">data =</span> tasas_edad, <span class="at">FUN =</span> sum)</span>
+<span id="cb6-47"><a href="#cb6-47" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(<span class="fu">abs</span>(resumen<span class="sc">$</span>peso <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">&lt;</span> <span class="fl">1e-10</span>))</span>
+<span id="cb6-48"><a href="#cb6-48" tabindex="-1"></a>resumen<span class="sc">$</span>canton <span class="ot">&lt;-</span> dpa_pob<span class="sc">$</span>canton[<span class="fu">match</span>(resumen<span class="sc">$</span>dpa_canton, dpa_pob<span class="sc">$</span>dpa_canton)]</span>
+<span id="cb6-49"><a href="#cb6-49" tabindex="-1"></a>resumen<span class="sc">$</span>tasa_cruda <span class="ot">&lt;-</span> resumen<span class="sc">$</span>casos <span class="sc">/</span> resumen<span class="sc">$</span>poblacion <span class="sc">*</span> por</span>
+<span id="cb6-50"><a href="#cb6-50" tabindex="-1"></a>resumen<span class="sc">$</span>tasa_ajustada <span class="ot">&lt;-</span> resumen<span class="sc">$</span>aporte</span>
+<span id="cb6-51"><a href="#cb6-51" tabindex="-1"></a>resumen <span class="ot">&lt;-</span> resumen[<span class="fu">c</span>(<span class="st">&quot;dpa_canton&quot;</span>, <span class="st">&quot;canton&quot;</span>, <span class="st">&quot;anio&quot;</span>, <span class="st">&quot;casos&quot;</span>, <span class="st">&quot;poblacion&quot;</span>,</span>
+<span id="cb6-52"><a href="#cb6-52" tabindex="-1"></a>                     <span class="st">&quot;tasa_cruda&quot;</span>, <span class="st">&quot;tasa_ajustada&quot;</span>)]</span>
+<span id="cb6-53"><a href="#cb6-53" tabindex="-1"></a></span>
+<span id="cb6-54"><a href="#cb6-54" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Casos ficticios. Tasas por 100 000 habitantes. Estándar nacional de 2025.</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-55"><a href="#cb6-55" tabindex="-1"></a><span class="co">#&gt; Casos ficticios. Tasas por 100 000 habitantes. Estándar nacional de 2025.</span></span>
+<span id="cb6-56"><a href="#cb6-56" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">transform</span>(resumen, <span class="at">tasa_cruda =</span> <span class="fu">round</span>(tasa_cruda, <span class="dv">2</span>),</span>
+<span id="cb6-57"><a href="#cb6-57" tabindex="-1"></a>                <span class="at">tasa_ajustada =</span> <span class="fu">round</span>(tasa_ajustada, <span class="dv">2</span>)), <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-58"><a href="#cb6-58" tabindex="-1"></a><span class="co">#&gt;  dpa_canton canton anio casos poblacion tasa_cruda tasa_ajustada</span></span>
+<span id="cb6-59"><a href="#cb6-59" tabindex="-1"></a><span class="co">#&gt;        0101 Cuenca 2025   535    624053      85.73         84.76</span></span>
+<span id="cb6-60"><a href="#cb6-60" tabindex="-1"></a><span class="co">#&gt;        1101   Loja 2025   252    258514      97.48         98.87</span></span></code></pre></div>
+<p>El ejemplo comprueba la presencia de todos los grupos y conserva la
+precisión hasta la presentación final. Al comparar otros años o
+cantones, conserva los mismos grupos y pesos del estándar elegido. <a href="https://www.cdc.gov/nchs/hus/sources-definitions/age-adjustment.htm">Descripción
+del método de ajuste directo por edad</a>.</p>
 </div>
 <div id="referencias" class="section level2">
 <h2>Referencias</h2>

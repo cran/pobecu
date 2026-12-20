@@ -1,6 +1,8 @@
-esc <- c("fecundidad_constante", "fecundidad_central", "fecundidad_baja")
+esc_det <- c("fecundidad_constante", "fecundidad_central", "fecundidad_baja")
+esc_bay <- c("fecundidad_bayesiana", "fecundidad_bayesiana_p10", "fecundidad_bayesiana_p90")
+esc <- c(esc_det, esc_bay)
 
-test_that("pob_escenarios describe los cuatro escenarios", {
+test_that("pob_escenarios describe los siete escenarios", {
   s <- pob_escenarios()
   expect_s3_class(s, "data.frame")
   expect_identical(s$escenario, c("oficial", esc))
@@ -10,6 +12,17 @@ test_that("pob_escenarios describe los cuatro escenarios", {
                     s[s$escenario == "fecundidad_central", -(1:2)]))
   expect_true(all(s[s$escenario == "fecundidad_central", -(1:2)] <=
                     s[s$escenario == "fecundidad_constante", -(1:2)]))
+  # bayesianos: sin piso y con p10 <= mediana <= p90
+  expect_true(all(is.na(s$tgf_piso[s$escenario %in% esc_bay])))
+  tgf <- function(e) unlist(s[s$escenario == e, grep("^tgf_[0-9]", names(s))])
+  expect_true(all(tgf("fecundidad_bayesiana_p10") <= tgf("fecundidad_bayesiana")))
+  expect_true(all(tgf("fecundidad_bayesiana") <= tgf("fecundidad_bayesiana_p90")))
+  # p10 calibrado (11_bayestfr_calibracion.R): más lejos de la mediana que el
+  # p10 original de bayesTFR (1,03 en 2035); el p90 no se modifica (1,57)
+  expect_lt(tgf("fecundidad_bayesiana_p10")[["tgf_2035"]], 1.00)
+  expect_equal(tgf("fecundidad_bayesiana_p90")[["tgf_2035"]], 1.57, tolerance = 0.01)
+  # todos parten de la TGF registrada de 2025
+  expect_identical(length(unique(s$tgf_2025[s$escenario %in% esc])), 1L)
 })
 
 test_that("escenario = 'oficial' no cambia nada", {
@@ -34,10 +47,14 @@ test_that("los escenarios no tocan los años hasta 2022 ni las cohortes previas"
 })
 
 test_that("la población ajustada es menor y ordenada entre variantes", {
-  suppressMessages(tot <- vapply(c("oficial", esc), function(e) {
-    poblacion("nacional", anio = 2035, escenario = e)$poblacion
-  }, numeric(1)))
+  pob35 <- function(e) poblacion("nacional", anio = 2035, escenario = e)$poblacion
+  suppressMessages({
+    tot <- vapply(c("oficial", esc_det), pob35, numeric(1))
+    bay <- vapply(c("oficial", "fecundidad_bayesiana_p90", "fecundidad_bayesiana",
+                    "fecundidad_bayesiana_p10"), pob35, numeric(1))
+  })
   expect_true(all(diff(tot) < 0))
+  expect_true(all(diff(bay) < 0))
 })
 
 test_that("los totales coinciden con la validación que generó los factores", {
@@ -99,7 +116,7 @@ test_that("por sexo, las provincias suman al total nacional", {
 
 test_that("una unidad sin factores da un error en lugar de cifras mezcladas", {
   d <- data.frame(codigo = c("0101", "9999"), anio = 2030L, sexo = "hombre",
-                  edad_inicio = 0L, poblacion = c(10, 10))
+                  area = "urbana", edad_inicio = 0L, poblacion = c(10, 10))
   expect_error(.aplicar_escenario(d, "canton", "fecundidad_central", "quinquenal"),
                "9999")
   # fuera del periodo ajustado no hay nada que comprobar
@@ -136,14 +153,40 @@ test_that("el aviso de cifras no oficiales sale una vez por sesión", {
   expect_silent(poblacion("nacional", anio = 2030, escenario = "fecundidad_baja"))
 })
 
-test_that("las edades simples coinciden con los grupos quinquenales", {
+test_that("los escenarios suman por sexo y área desde los territorios al país", {
+  consulta <- function(nivel, ...) suppressMessages(poblacion(
+    nivel, anio = c(2025, 2035), sexo = TRUE, area = TRUE, edad = c(0, 5, 10),
+    escenario = "fecundidad_central", ...
+  ))
+  nac <- consulta("nacional")
+  prov <- consulta("provincia")
+  can <- consulta("canton", provincia = "Guayas")
+  sumar <- function(hijos, padre, n) {
+    tot <- aggregate(poblacion ~ anio + sexo + area + edad, hijos, sum)
+    cru <- merge(tot, padre, by = c("anio", "sexo", "area", "edad"))
+    expect_equal(nrow(cru), nrow(padre))
+    expect_lte(max(abs(cru$poblacion.x - cru$poblacion.y)), (n + 1) / 2)
+  }
+  sumar(prov, nac, length(unique(prov$dpa_provin)))
+  sumar(can, prov[prov$dpa_provin == "09", ], length(unique(can$dpa_canton)))
+})
+
+test_that("el grupo 0-4 coincide con 0 y 1-4 por sexo y área", {
   skip_if_not(pobecu_datos_disponibles())
-  suppressMessages({
-    q <- poblacion("provincia", anio = 2035, provincia = "Azuay", edad = c(0, 5, 10),
-                   escenario = "fecundidad_central")
-    s <- poblacion("provincia", anio = 2035, provincia = "Azuay", edad = c(0, 1, 5, 10),
-                   escenario = "fecundidad_central")
-  })
-  expect_equal(q$poblacion[q$edad == "0-4"],
-               sum(s$poblacion[s$edad %in% c("0", "1-4")]), tolerance = 1e-4)
+  territorios <- list(nacional = list(), provincia = list(provincia = "Guayas"),
+                      canton = list(canton = "Guayaquil"))
+  for (e in c("fecundidad_central", "fecundidad_bayesiana_p10")) {
+    for (n in names(territorios)) {
+      args <- c(list(nivel = n, anio = c(2025, 2035), sexo = TRUE, area = TRUE,
+                     escenario = e), territorios[[n]])
+      q <- suppressMessages(do.call(poblacion, c(args, list(edad = c(0, 5)))))
+      s <- suppressMessages(do.call(poblacion, c(args, list(edad = c(0, 1, 5)))))
+      q <- q[q$edad == "0-4", ]
+      s <- s[s$edad %in% c("0", "1-4"), ]
+      s <- aggregate(poblacion ~ anio + sexo + area, s, sum)
+      cru <- merge(q, s, by = c("anio", "sexo", "area"))
+      expect_equal(nrow(cru), nrow(q))
+      expect_lte(max(abs(cru$poblacion.x - cru$poblacion.y)), 1)
+    }
+  }
 })

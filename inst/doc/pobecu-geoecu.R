@@ -59,16 +59,18 @@ ggplot(loja) +
 casos_e <- data.frame(dpa_canton = c("0802", "0809", "0801"),
                       anio = 2025, casos = c(7, 5, 30))
 casos_e$dpa_canton <- homologar_canton(casos_e$dpa_canton)  # Borbón -> Eloy Alfaro
-casos_e <- aggregate(casos ~ dpa_canton + anio, casos_e, sum)
+stopifnot(!anyNA(casos_e[c("dpa_canton", "anio")]))
+casos_e <- aggregate(casos ~ dpa_canton + anio, casos_e, sum, na.action = na.pass)
 tasas_e <- pob_tasa(casos_e, "casos")
 
 capa <- agrupar_unidades(geoecu::read_cantones(provincia = "Esmeraldas"))
 mapa_e <- merge(capa, tasas_e[, c("dpa_canton", "tasa")], all.x = TRUE)
 
-casos_p <- data.frame(dpa_parroq = c("131250", "131251", "131252"),
-                      anio = 2025, casos = c(4, 2, 1))
+casos_p <- data.frame(dpa_parroq = c("131250", "131251"),
+                      anio = 2025, casos = c(4, 2))
 casos_p$dpa_parroq <- homologar_parroquia(casos_p$dpa_parroq)  # Sosote -> Rocafuerte
-casos_p <- aggregate(casos ~ dpa_parroq + anio, casos_p, sum)
+stopifnot(!anyNA(casos_p[c("dpa_parroq", "anio")]))
+casos_p <- aggregate(casos ~ dpa_parroq + anio, casos_p, sum, na.action = na.pass)
 pob_tasa(casos_p, "casos", nivel = "parroquia")
 
 ## ----fig.height = 4-----------------------------------------------------------
